@@ -88,3 +88,75 @@ cd ../frontend && npm install && npm run dev        # dashboard
 
 
 **Live results demo:** https://fedmed.streamlit.app
+
+## Project Structure
+
+```
+fedmed/
+├── README.md
+├── .gitignore
+├── docs/
+│   ├── architecture.png          # architecture diagram
+│   └── make_diagram.py           # script that draws it
+│
+├── backend/                      # PyTorch, Flower, TenSEAL, FastAPI
+│   ├── requirements.txt
+│   ├── gen_certs.sh              # makes TLS certificates (kept out of git)
+│   ├── run_fed.sh                # federated run: server + 3 hospitals
+│   ├── run_fed_he.sh             # encrypted federated run
+│   ├── run_dp.sh                 # differential privacy run
+│   ├── demo.sh                   # replays all proofs in about 5 minutes
+│   ├── src/
+│   │   ├── api.py                # FastAPI WebSocket live metrics
+│   │   ├── train_baseline.py     # centralized 3D U-Net baseline
+│   │   ├── plot_baseline.py      # baseline curves
+│   │   ├── audit_table.py        # baseline vs federated table
+│   │   ├── compare_he.py         # encrypted vs plain comparison
+│   │   ├── plot_dp.py            # DP trade-off chart
+│   │   ├── make_masks.py         # tumor mask images
+│   │   ├── data/
+│   │   │   ├── download.py       # downloads MSD Task01_BrainTumour
+│   │   │   ├── verify.py         # shapes and sample slice
+│   │   │   └── transforms.py     # preprocessing, WT/TC/ET labels
+│   │   ├── models/
+│   │   │   └── unet.py           # MONAI 3D U-Net
+│   │   ├── federated/
+│   │   │   ├── partition.py      # splits cases across 3 hospitals
+│   │   │   ├── client.py         # hospital node (TLS, DP, crash test)
+│   │   │   ├── server.py         # FedAvg server + evaluation
+│   │   │   ├── client_he.py      # hospital node with CKKS encryption
+│   │   │   ├── server_he.py      # server adds ciphertexts only
+│   │   │   └── audit_payload.py  # proves no images are sent
+│   │   └── privacy/
+│   │       ├── he_demo.py        # CKKS encrypted-average demo
+│   │       ├── gen_he_keys.py    # makes public and secret contexts
+│   │       ├── accountant.py     # approximate epsilon
+│   │       └── readme_table.py   # builds the DP results table
+│   ├── results/                  # metrics JSON, charts, mask images
+│   ├── data/                     # dataset (not in git)
+│   ├── outputs/                  # model checkpoints (not in git)
+│   ├── certs/                    # TLS and HE keys (not in git)
+│   └── logs/                     # run logs (not in git)
+│
+├── frontend/                     # React + Recharts dashboard
+│   ├── package.json
+│   ├── index.html
+│   ├── public/                   # result JSON, charts, mask images
+│   └── src/
+│       ├── main.jsx
+│       └── App.jsx               # charts, live WebSocket, masks
+│
+└── streamlit_app/                # online results viewer
+    ├── app.py
+    ├── requirements.txt          # light: streamlit, pandas
+    └── data/                     # saved results only
+```
+
+| Folder | Purpose |
+|---|---|
+| `backend/` | Training, federation, encryption, privacy, live API |
+| `frontend/` | Local dashboard with live charts |
+| `streamlit_app/` | Deployed results viewer (no training, no patient data) |
+| `docs/` | Diagrams |
+
+Folders marked "not in git" are listed in `.gitignore` so that data, keys and models are never published.
